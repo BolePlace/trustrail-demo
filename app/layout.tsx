@@ -1,0 +1,1 @@
+import './globals.css';export const metadata={title:'TrustRail 演示平台',description:'数字资产风险事件、保单和理赔运营系统'};export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="zh-CN"><body>{children}</body></html>}
