@@ -1,0 +1,1 @@
+import {describe,it,expect} from 'vitest';import {quote,payout,poolHealth} from '../lib/domain';describe('TrustRail domain',()=>{it('quotes premium',()=>expect(quote('withdrawal',10000,30).premium).toBe(120));it('pays sequencer outage',()=>expect(payout('sequencer',1000,30)).toBe(500));it('calculates pool health',()=>expect(poolHealth(780000,1000000)).toBe(78));});
