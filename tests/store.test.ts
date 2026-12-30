@@ -1,0 +1,3 @@
+import {describe,it,expect} from 'vitest';import {defaultDemoState,loadDemoState,saveDemoState,resetDemoState} from '../lib/store';
+function memory(){const d:Record<string,string>={};return {getItem:(k:string)=>d[k]??null,setItem:(k:string,v:string)=>{d[k]=v},removeItem:(k:string)=>{delete d[k]}}}
+describe('demo persistence',()=>{it('returns defaults',()=>expect(loadDemoState(memory())).toEqual(defaultDemoState));it('round trips state',()=>{const s=memory();saveDemoState({...defaultDemoState,eventTriggered:true},s);expect(loadDemoState(s).eventTriggered).toBe(true)});it('resets state',()=>{const s=memory();saveDemoState({...defaultDemoState,amount:42},s);expect(resetDemoState(s)).toEqual(defaultDemoState)})});
