@@ -1,0 +1,1 @@
+import type {Config} from 'tailwindcss'; export default {content:['./app/**/*.{ts,tsx}'],theme:{extend:{colors:{ink:'#17324d',navy:'#0f2f3a',teal:'#0f766e',orange:'#d97706',line:'#dbe5e7'}}},plugins:[]} satisfies Config;
