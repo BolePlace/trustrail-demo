@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {createEnvelope,ingestEnvelopeBatch,MAX_PAYLOAD_BYTES,redactPayload,validateEnvelope} from '../lib/ingestion';
-import {readRecords} from '../lib/records';
+import {appendRecord,readRecords} from '../lib/records';
 
 describe('security hardening',()=>{
   it('falls back for malformed, non-array, and throwing storage',()=>{
@@ -8,6 +8,15 @@ describe('security hardening',()=>{
     expect(readRecords('x',{getItem:()=>'{broken}'},fallback)).toEqual(fallback);
     expect(readRecords('x',{getItem:()=>'{"id":"wrong-shape"}'},fallback)).toEqual(fallback);
     expect(readRecords('x',{getItem:()=>{throw new Error('storage failure')}},fallback)).toEqual(fallback);
+  });
+  it('survives a storage write failure',()=>{
+    const storage={getItem:()=>null,setItem:()=>{throw new Error('quota exceeded')}};
+    expect(appendRecord('x',{id:'safe'},storage)).toEqual([{id:'safe'}]);
+  });
+  it('rejects null envelopes without throwing',()=>{
+    const result=validateEnvelope(null);
+    expect(result.valid).toBe(false);
+    expect(result.errors[0].code).toBe('schema.invalid');
   });
   it('redacts sensitive fields without retaining their values',()=>{
     const result=redactPayload({apiKey:'secret-value',nested:{privateKey:'private-value'},safe:'ok'});
