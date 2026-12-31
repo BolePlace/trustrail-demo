@@ -59,24 +59,31 @@ export function createEnvelope(productId:AdapterProduct,sourceIndex=0,at=new Dat
 export function createSourceAdapter(productId:AdapterProduct):SourceAdapter{return {id:`adapter-${productId}-sim`,productId,name:`${productId} simulated source adapter`,replay:(at)=>sourceNames[productId].map((_,index)=>createEnvelope(productId,index,at))}}
 export const sourceAdapters:Record<AdapterProduct,SourceAdapter>={withdrawal:createSourceAdapter('withdrawal'),sequencer:createSourceAdapter('sequencer'),slashing:createSourceAdapter('slashing')};
 
-export function validateEnvelope(envelope:RiskEventEnvelope,now=envelope.receivedAt):ValidationResult{
+export function validateEnvelope(input:unknown,now?:string):ValidationResult{
   const errors:ValidationIssue[]=[];
+  const envelope=(input&&typeof input==='object'?input:null) as Partial<RiskEventEnvelope>|null;
+  if(!envelope){return {valid:false,errors:[{code:'schema.invalid',field:'envelope',message:'Envelope must be an object'}],fingerprint:'',idempotencyKey:''};}
+  const payload=(envelope.payload&&typeof envelope.payload==='object'?envelope.payload:{}) as Record<string,string|number|boolean>;
   if(envelope.schemaVersion!=='risk-event-envelope.v1')errors.push({code:'schema.invalid',field:'schemaVersion',message:'Unsupported envelope schema'});
   if(!envelope.eventId||!envelope.idempotencyKey||!envelope.correlationId)errors.push({code:'schema.invalid',field:'identity',message:'eventId, idempotencyKey and correlationId are required'});
-  if(!['withdrawal','sequencer','slashing'].includes(envelope.productId))errors.push({code:'schema.invalid',field:'productId',message:'Unsupported product'});
-  if(envelope.kind!==productKind[envelope.productId])errors.push({code:'schema.invalid',field:'kind',message:'Event kind does not match product'});
+  if(!['withdrawal','sequencer','slashing'].includes(envelope.productId as string))errors.push({code:'schema.invalid',field:'productId',message:'Unsupported product'});
+  if(envelope.kind!==productKind[envelope.productId as AdapterProduct])errors.push({code:'schema.invalid',field:'kind',message:'Event kind does not match product'});
   if(envelope.simulationOnly!==true)errors.push({code:'schema.invalid',field:'simulationOnly',message:'Only simulation envelopes are accepted in Beta'});
-  if(payloadBytes(envelope.payload)>MAX_PAYLOAD_BYTES)errors.push({code:'payload.invalid',field:'payload',message:'Payload exceeds the maximum accepted size'});
-  if(hasSensitiveField(envelope.payload))errors.push({code:'payload.invalid',field:'payload',message:'Sensitive fields are not accepted in simulation payloads'});
   if(!envelope.source?.id||envelope.source.kind!=='simulated-monitor')errors.push({code:'source.invalid',field:'source',message:'Source identity is incomplete'});
-  if(envelope.productId==='withdrawal'&&Number(envelope.payload.durationMinutes)<0)errors.push({code:'payload.invalid',field:'payload.durationMinutes',message:'Duration must be non-negative'});
-  if(envelope.productId==='sequencer'&&Number(envelope.payload.durationMinutes)<0)errors.push({code:'payload.invalid',field:'payload.durationMinutes',message:'Duration must be non-negative'});
-  if(envelope.productId==='slashing'&&typeof envelope.payload.attributable!=='boolean')errors.push({code:'payload.invalid',field:'payload.attributable',message:'Slashing requires boolean attributable'});
-  const ageSeconds=Math.max(0,Math.floor((new Date(now).getTime()-new Date(envelope.observedAt).getTime())/1000));
-  if(ageSeconds>envelope.freshness.maxAgeSeconds){errors.push({code:'freshness.stale',field:'observedAt',message:'Source observation is older than the freshness window'});}
-  if(envelope.signature.algorithm!=='simulation'||!envelope.signature.value)errors.push({code:'signature.invalid',field:'signature',message:'Simulation signature is missing'});
-  const fingerprint=envelopeFingerprint(envelope);
-  return {valid:errors.length===0,errors,fingerprint,idempotencyKey:envelope.idempotencyKey};
+  if(envelope.productId==='withdrawal'&&Number(payload.durationMinutes)<0)errors.push({code:'payload.invalid',field:'payload.durationMinutes',message:'Duration must be non-negative'});
+  if(envelope.productId==='sequencer'&&Number(payload.durationMinutes)<0)errors.push({code:'payload.invalid',field:'payload.durationMinutes',message:'Duration must be non-negative'});
+  if(envelope.productId==='slashing'&&typeof payload.attributable!=='boolean')errors.push({code:'payload.invalid',field:'payload.attributable',message:'Slashing requires boolean attributable'});
+  if(payloadBytes(payload)>MAX_PAYLOAD_BYTES)errors.push({code:'payload.invalid',field:'payload',message:'Payload exceeds the maximum accepted size'});
+  if(hasSensitiveField(payload))errors.push({code:'payload.invalid',field:'payload',message:'Sensitive fields are not accepted in simulation payloads'});
+  const observedAt=typeof envelope.observedAt==='string'?envelope.observedAt:'';
+  const receivedAt=typeof envelope.receivedAt==='string'?envelope.receivedAt:'';
+  const maxAgeSeconds=typeof envelope.freshness?.maxAgeSeconds==='number'?envelope.freshness.maxAgeSeconds:0;
+  const current=now??receivedAt;
+  const ageSeconds=observedAt&&current?Math.max(0,Math.floor((new Date(current).getTime()-new Date(observedAt).getTime())/1000)):0;
+  if(!observedAt||!receivedAt||!Number.isFinite(ageSeconds)||ageSeconds>maxAgeSeconds)errors.push({code:'freshness.stale',field:'observedAt',message:'Source observation is older than the freshness window'});
+  if(envelope.signature?.algorithm!=='simulation'||!envelope.signature?.value)errors.push({code:'signature.invalid',field:'signature',message:'Simulation signature is missing'});
+  const fingerprint=envelope.productId&&envelope.kind?envelopeFingerprint({productId:envelope.productId,kind:envelope.kind,payload} as RiskEventEnvelope):'';
+  return {valid:errors.length===0,errors,fingerprint,idempotencyKey:envelope.idempotencyKey??''};
 }
 
 export function envelopeToRiskEvent(envelope:RiskEventEnvelope):RiskEvent{return {id:envelope.eventId,productId:envelope.productId,kind:envelope.kind,occurredAt:envelope.observedAt,status:'verified',fingerprint:envelopeFingerprint(envelope),payload:redactPayload(envelope.payload)}}
