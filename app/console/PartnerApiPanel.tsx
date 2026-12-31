@@ -1,7 +1,7 @@
 'use client';
 import {useMemo,useState} from 'react';
 import {AlertTriangle,CheckCircle2,Play,ShieldCheck} from 'lucide-react';
-import {AdapterProduct,createSourceAdapter,ingestEnvelopeBatch,IngestionResult} from '../../lib/ingestion';
+import {AdapterProduct,createSourceAdapter,ingestEnvelopeBatch,IngestionResult,redactPayload} from '../../lib/ingestion';
 
 const options:Array<{id:AdapterProduct;label:string}>=[
   {id:'withdrawal',label:'Withdrawal Continuity'},
@@ -27,11 +27,11 @@ export default function PartnerApiPanel(){
     <div className="grid lg:grid-cols-[1.1fr_.9fr] gap-4 mt-5">
       <div className="rounded-xl bg-[#102f3b] text-teal-50 p-4 overflow-auto">
         <div className="flex items-center justify-between"><b>RiskEventEnvelope</b><span className="text-xs text-teal-200">v1 · {adapter.id}</span></div>
-        <pre className="text-xs mt-3 whitespace-pre-wrap">{JSON.stringify({schemaVersion:'risk-event-envelope.v1',eventId:'EVT-ADAPTER-'+product+'-001',idempotencyKey:product+':<fingerprint>',correlationId:'corr-'+product+'-001',sourceCount:3,ruleVersion:product+'-v1',simulationOnly:true},null,2)}</pre>
+        <pre className="text-xs mt-3 whitespace-pre-wrap">{JSON.stringify(redactPayload({...adapter.replay()[0],payload:adapter.replay()[0].payload,signature:{algorithm:'simulation',keyId:'[REDACTED]',value:'[REDACTED]'}}),null,2)}</pre>
       </div>
       <div className="rounded-xl bg-slate-50 p-4">
         <div className="text-sm font-semibold">验证入口</div>
-        <p className="text-xs text-slate-500 mt-2">验证 schema、来源身份、freshness、模拟签名与幂等键，然后关联 RiskEvent 和 EvidencePacket。</p>
+        <p className="text-xs text-slate-500 mt-2">验证 schema、来源身份、freshness、模拟签名与幂等键，然后关联 RiskEvent 和 EvidencePacket。敏感字段会在展示前脱敏。</p>
         <div className="flex flex-wrap gap-2 mt-4"><button className="btn btn-primary" onClick={run}><Play size={15} className="inline mr-1"/>运行模拟 ingestion</button><button className="btn btn-soft" onClick={runConflict}>冲突证据回放</button><button className="btn btn-soft" onClick={runInvalid}>无效 payload</button><button className="btn btn-soft" onClick={runStale}>过期来源</button></div>
         {result&&<div className="mt-4 space-y-2 text-sm"><div className="flex items-center gap-2">{result.validation.valid?<CheckCircle2 className="text-emerald-600" size={17}/>:<AlertTriangle className="text-orange-600" size={17}/>}<b>{result.validation.valid?'validation passed':mode==='invalid'?'schema invalid':mode==='stale'?'freshness stale':'validation failed'}</b></div><div>idempotency：<b>{result.duplicate?'duplicate blocked':'new event accepted'}</b></div><div>fingerprint：<code className="text-xs">{result.validation.fingerprint}</code></div></div>}
       </div>
