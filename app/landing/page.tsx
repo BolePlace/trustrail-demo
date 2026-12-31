@@ -39,6 +39,13 @@ const principles: Array<[string, string, string, string, Icon, string]> = [
   ['03', 'CLEAR BOUNDARIES', '边界清晰', '承保由持牌伙伴承担，TrustRail 专注风险事件、保单与理赔运营。', LockKeyhole, 'Partner-led · 模拟'],
 ];
 
+const steps: Array<[string, string, string, Icon]> = [
+  ['01', '定义风险', '锁定标的、网络、资产和触发窗口', Database],
+  ['02', '监测事件', '接收多源数据并记录时间线', Activity],
+  ['03', '验证证据', '校验来源一致性和规则版本', ShieldCheck],
+  ['04', '执行理赔', '按规则计算并生成审计记录', CheckCircle2],
+];
+
 export default function Landing() {
   useEffect(() => {
     document.title = 'TrustRail · Digital Asset Protection Rails';
