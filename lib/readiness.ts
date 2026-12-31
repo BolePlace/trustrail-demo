@@ -1,0 +1,21 @@
+export type ReadinessStatus='Complete in simulation'|'Pilot-ready boundary'|'Blocked by production integration'|'Not implemented';
+export type ReadinessItem={id:string;area:string;status:ReadinessStatus;evidence:string;href:string;lastVerified:string;note:string};
+export const READINESS_LAST_VERIFIED='2026-01-01T19:50:00Z';
+export const READINESS_ITEMS:ReadinessItem[]=[
+{id:'landing',area:'Landing / Protect / Console',status:'Complete in simulation',evidence:'三入口静态页面与模拟流程',href:'/landing/',lastVerified:READINESS_LAST_VERIFIED,note:'可用于产品叙事和流程评审'},
+{id:'products',area:'Withdrawal / Sequencer / Slashing products',status:'Complete in simulation',evidence:'lib/domain.ts · Protect',href:'/protect/',lastVerified:READINESS_LAST_VERIFIED,note:'报价、模拟购买、事件和结算链路'},
+{id:'evidence',area:'Evidence Foundation',status:'Complete in simulation',evidence:'lib/rails.ts · Console',href:'/console/#evidence-foundation',lastVerified:READINESS_LAST_VERIFIED,note:'多源、一致性、新鲜度和规则版本'},
+{id:'ingestion',area:'Partner ingestion',status:'Pilot-ready boundary',evidence:'lib/ingestion.ts · Integration Kit',href:'/console/#integration-kit',lastVerified:READINESS_LAST_VERIFIED,note:'有 schema 和 replay，真实 adapter 尚未接入'},
+{id:'rbac',area:'RBAC / organization isolation',status:'Pilot-ready boundary',evidence:'lib/rbac.ts · lib/persistence.ts',href:'/console/#readiness-center',lastVerified:READINESS_LAST_VERIFIED,note:'演示组织和纯函数权限矩阵'},
+{id:'security',area:'Security hardening',status:'Complete in simulation',evidence:'SECURITY.md · security tests',href:'https://github.com/BolePlace/trustrail-demo/blob/main/SECURITY.md',lastVerified:READINESS_LAST_VERIFIED,note:'输入校验、脱敏、错误边界和静态 headers'},
+{id:'integration',area:'Integration Kit',status:'Pilot-ready boundary',evidence:'Partner Integration Kit',href:'/console/#integration-kit',lastVerified:READINESS_LAST_VERIFIED,note:'版本化 schema、示例和幂等 replay'},
+{id:'scenarios',area:'Scenario Pack',status:'Complete in simulation',evidence:'Pilot Scenario Pack',href:'/console/#scenario-pack',lastVerified:READINESS_LAST_VERIFIED,note:'三类场景可加载、清除、验收'},
+{id:'review',area:'Human Review / Dispute',status:'Pilot-ready boundary',evidence:'Human Review Console',href:'/console/#review-queue',lastVerified:READINESS_LAST_VERIFIED,note:'复核状态机、理由、审计和导出'},
+{id:'persistence',area:'Persistence Adapter',status:'Pilot-ready boundary',evidence:'lib/persistence.ts · contract tests',href:'https://github.com/BolePlace/trustrail-demo/blob/main/PRODUCTION_HANDOFF.md',lastVerified:READINESS_LAST_VERIFIED,note:'localStorage 与内存适配器，生产 API 未接入'},
+{id:'e2e',area:'E2E browser execution',status:'Complete in simulation',evidence:'e2e/trustrail.spec.ts · 4 tests collected',href:'https://github.com/BolePlace/trustrail-demo/tree/main/e2e',lastVerified:READINESS_LAST_VERIFIED,note:'测试文件存在，当前环境未执行真实浏览器运行'},
+{id:'backend',area:'真实后端与数据库',status:'Blocked by production integration',evidence:'PRODUCTION_HANDOFF.md',href:'https://github.com/BolePlace/trustrail-demo/blob/main/PRODUCTION_HANDOFF.md',lastVerified:READINESS_LAST_VERIFIED,note:'需要认证、事务、审计留存和服务端权限'},
+{id:'auth',area:'真实认证',status:'Blocked by production integration',evidence:'当前无真实登录',href:'https://github.com/BolePlace/trustrail-demo/blob/main/PRODUCTION_HANDOFF.md',lastVerified:READINESS_LAST_VERIFIED,note:'当前只有模拟成员和角色上下文'},
+{id:'signature',area:'真实签名 / webhook 验签',status:'Blocked by production integration',evidence:'Integration Kit placeholder signature',href:'/console/#integration-kit',lastVerified:READINESS_LAST_VERIFIED,note:'需要密钥托管、验签、重放保护和来源 SLA'},
+{id:'money',area:'真实资金 / 保险审批',status:'Blocked by production integration',evidence:'Simulation-only disclosure',href:'/console/#production-handoff',lastVerified:READINESS_LAST_VERIFIED,note:'不承保、不收真实保费、不执行真实赔付'}];
+export function readinessSummary(items:ReadinessItem[]=READINESS_ITEMS){return items.reduce((acc,item)=>{acc[item.status]=(acc[item.status]??0)+1;return acc},{'Complete in simulation':0,'Pilot-ready boundary':0,'Blocked by production integration':0,'Not implemented':0} as Record<ReadinessStatus,number>)}
+export function allSimulationWarningsPresent(items:ReadinessItem[]=READINESS_ITEMS):boolean{return items.some(item=>item.status==='Blocked by production integration')&&items.some(item=>item.status==='Complete in simulation')}
