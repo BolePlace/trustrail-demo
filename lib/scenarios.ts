@@ -1,5 +1,6 @@
 import {deterministicHash} from './rails';
 import {RECORD_KEYS} from './records';
+import {TrustRailStore} from './persistence';
 
 export type ScenarioId='withdrawal-continuity'|'sequencer-continuity'|'validator-slashing-guard';
 export type ScenarioStep='detect'|'verify'|'trigger'|'settle';
@@ -12,8 +13,12 @@ const definitions:Record<ScenarioId,{name:string;productId:'withdrawal'|'sequenc
  'validator-slashing-guard':{name:'Validator Slashing Guard',productId:'slashing',kind:'validator_slashing',payload:{attributable:true,validator:'sim-validator-01',network:'Ethereum'},ruleVersion:'slashing-v1',amount:3000,exclusions:['自愿退出','运营商未纳入指定范围','无法归因的惩罚']},
 };
 export function buildScenarioPack(id:ScenarioId):ScenarioPack{const d=definitions[id];const riskId=`SCN-${id}-EVENT`;const evidenceId=`SCN-${id}-EVIDENCE`;const claimId=`SCN-${id}-CLAIM`;const settlementId=`SCN-${id}-SETTLEMENT`;const observedAt='2026-01-01T10:00:00.000Z';const sources=['primary-monitor','independent-observer','quorum-check'].map(source=>({source,status:'healthy' as const,freshness:'fresh' as const,consistency:'consistent' as const,signature:'placeholder' as const,reviewRequired:false as const}));return {id,name:d.name,productId:d.productId,simulationOnly:true,exclusions:d.exclusions,riskEvent:{id:riskId,kind:d.kind,status:'verified',payload:d.payload},sourceHealth:sources,evidencePacket:{id:evidenceId,eventId:riskId,hash:deterministicHash({id,riskId,payload:d.payload}),ruleVersion:d.ruleVersion,consistency:'consistent',freshness:'fresh',reviewRequired:false},policyRule:{id:d.ruleVersion,version:d.ruleVersion},claim:{id:claimId,status:'approved',amount:d.amount},settlement:{id:settlementId,status:'simulated',claimId},auditLog:[{id:`${id}-audit-1`,action:'risk_event.detected',entityId:riskId},{id:`${id}-audit-2`,action:'evidence_packet.verified',entityId:evidenceId},{id:`${id}-audit-3`,action:'claim.approved',entityId:claimId},{id:`${id}-audit-4`,action:'settlement.simulated',entityId:settlementId}],acceptanceChecklist:['真实签名验证','外部数据适配器和 SLA','保险伙伴审批与承保确认','真实后端与组织权限','真实资金结算与对账']}}
-export function readScenario(storage?:Pick<Storage,'getItem'>):ScenarioPack|null{try{const raw=storage?.getItem(SCENARIO_STORAGE_KEY);return raw?JSON.parse(raw) as ScenarioPack:null}catch{return null}}
-export function loadScenario(id:ScenarioId,storage?:Pick<Storage,'getItem'|'setItem'>):ScenarioPack{const pack=buildScenarioPack(id);try{storage?.setItem(SCENARIO_STORAGE_KEY,JSON.stringify(pack))}catch{/* browser storage may be unavailable */}return pack}
-export function resetScenario(storage?:Pick<Storage,'removeItem'>):void{try{storage?.removeItem(SCENARIO_STORAGE_KEY)}catch{/* ignore unavailable storage */}}
+type ScenarioStorage=Pick<Storage,'getItem'|'setItem'> & Partial<Pick<Storage,'removeItem'>> | Pick<TrustRailStore,'getValue'|'setValue'|'removeValue'>;
+function readValue(storage:ScenarioStorage|undefined,key:string):string|null{if(!storage)return null;return 'getItem' in storage?storage.getItem(key):storage.getValue(key)}
+function writeValue(storage:ScenarioStorage|undefined,key:string,value:string):boolean{if(!storage)return false;return 'setItem' in storage?((storage.setItem(key,value),true)):storage.setValue(key,value)}
+function removeValue(storage:ScenarioStorage|undefined,key:string):void{if(!storage)return;if('removeItem' in storage)storage.removeItem?.(key);else (storage as Pick<TrustRailStore,'removeValue'>).removeValue(key)}
+export function readScenario(storage?:ScenarioStorage):ScenarioPack|null{try{const raw=readValue(storage,SCENARIO_STORAGE_KEY);return raw?JSON.parse(raw) as ScenarioPack:null}catch{return null}}
+export function loadScenario(id:ScenarioId,storage?:ScenarioStorage):ScenarioPack{const pack=buildScenarioPack(id);try{writeValue(storage,SCENARIO_STORAGE_KEY,JSON.stringify(pack))}catch{/* browser storage may be unavailable */}return pack}
+export function resetScenario(storage?:ScenarioStorage):void{try{removeValue(storage,SCENARIO_STORAGE_KEY)}catch{/* ignore unavailable storage */}}
 export function acceptanceChecks(pack:ScenarioPack):Record<ScenarioStep,boolean>{return {detect:Boolean(pack.riskEvent.id&&pack.riskEvent.status),verify:pack.sourceHealth.length>=3&&pack.evidencePacket.consistency==='consistent'&&pack.evidencePacket.freshness==='fresh',trigger:Boolean(pack.policyRule.version&&pack.claim.status==='approved'),settle:Boolean(pack.settlement.claimId===pack.claim.id&&pack.settlement.status==='simulated')}}
 export function scenarioRecordKeys(){return Object.values(RECORD_KEYS)}
