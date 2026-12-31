@@ -1,0 +1,75 @@
+import {aggregateEvidence,deterministicHash,evidenceFixture,eventFingerprint,ruleFor,RiskEvent} from './rails';
+import {EvidenceRecord} from './records';
+import {EvidencePacket} from './rails';
+
+export type AdapterProduct='withdrawal'|'sequencer'|'slashing';
+export type FreshnessStatus='fresh'|'stale';
+export type RiskEventEnvelope={
+  schemaVersion:'risk-event-envelope.v1';
+  eventId:string;
+  idempotencyKey:string;
+  correlationId:string;
+  adapterId:string;
+  productId:AdapterProduct;
+  kind:'withdrawal_delay'|'sequencer_outage'|'validator_slashing';
+  source:{id:string;name:string;kind:'simulated-monitor'};
+  observedAt:string;
+  receivedAt:string;
+  freshness:{maxAgeSeconds:number;ageSeconds:number;status:FreshnessStatus};
+  payload:Record<string,string|number|boolean>;
+  signature:{algorithm:'simulation';keyId:string;value:string};
+  checksum:string;
+  ruleVersion:string;
+  simulationOnly:true;
+};
+export type ValidationIssue={code:'schema.invalid'|'payload.invalid'|'source.invalid'|'freshness.stale'|'signature.invalid';field:string;message:string};
+export type ValidationResult={valid:boolean;errors:ValidationIssue[];fingerprint:string;idempotencyKey:string};
+export type IngestionResult={validation:ValidationResult;duplicate:boolean;event?:RiskEvent;evidence?:EvidencePacket;relation?:{eventId:string;evidenceId:string;correlationId:string}};
+export type SourceAdapter={id:string;productId:AdapterProduct;name:string;replay:(at?:string)=>RiskEventEnvelope[]};
+
+const productKind:Record<AdapterProduct,RiskEventEnvelope['kind']>={withdrawal:'withdrawal_delay',sequencer:'sequencer_outage',slashing:'validator_slashing'};
+const payloadFor=(productId:AdapterProduct):Record<string,string|number|boolean>=>productId==='withdrawal'?{durationMinutes:45,asset:'USDC',network:'Arbitrum'}:productId==='sequencer'?{durationMinutes:30,network:'Arbitrum',component:'sequencer'}:{attributable:true,validator:'sim-validator-01',network:'Ethereum'};
+const sourceNames:Record<AdapterProduct,string[]>={withdrawal:['Exchange status API','Chain observer','Custody monitor'],sequencer:['Sequencer health','Block observer','RPC quorum'],slashing:['Validator client','Beacon observer','Slashing registry']};
+
+export function envelopeFingerprint(envelope:Pick<RiskEventEnvelope,'productId'|'kind'|'payload'>):string{return eventFingerprint(envelope.productId,envelope.kind,envelope.payload)}
+export function createEnvelope(productId:AdapterProduct,sourceIndex=0,at=new Date('2026-01-01T10:00:00Z').toISOString()):RiskEventEnvelope{
+  const kind=productKind[productId];
+  const payload=payloadFor(productId);
+  const fingerprint=envelopeFingerprint({productId,kind,payload});
+  const sourceId=`${productId}-source-${sourceIndex+1}`;
+  const receivedAt=new Date(new Date(at).getTime()+1000+sourceIndex*250).toISOString();
+  return {schemaVersion:'risk-event-envelope.v1',eventId:`EVT-ADAPTER-${productId}-001`,idempotencyKey:`${productId}:${fingerprint}`,correlationId:`corr-${productId}-001`,adapterId:`adapter-${productId}-sim`,productId,kind,source:{id:sourceId,name:sourceNames[productId][sourceIndex]??sourceNames[productId][0],kind:'simulated-monitor'},observedAt:at,receivedAt,freshness:{maxAgeSeconds:300,ageSeconds:1,status:'fresh'},payload,signature:{algorithm:'simulation',keyId:`sim-key-${productId}`,value:`sig-${fingerprint}`},checksum:deterministicHash({sourceId,observedAt:at,payload}),ruleVersion:ruleFor(productId).version,simulationOnly:true};
+}
+export function createSourceAdapter(productId:AdapterProduct):SourceAdapter{return {id:`adapter-${productId}-sim`,productId,name:`${productId} simulated source adapter`,replay:(at)=>sourceNames[productId].map((_,index)=>createEnvelope(productId,index,at))}}
+export const sourceAdapters:Record<AdapterProduct,SourceAdapter>={withdrawal:createSourceAdapter('withdrawal'),sequencer:createSourceAdapter('sequencer'),slashing:createSourceAdapter('slashing')};
+
+export function validateEnvelope(envelope:RiskEventEnvelope,now=envelope.receivedAt):ValidationResult{
+  const errors:ValidationIssue[]=[];
+  if(envelope.schemaVersion!=='risk-event-envelope.v1')errors.push({code:'schema.invalid',field:'schemaVersion',message:'Unsupported envelope schema'});
+  if(!envelope.eventId||!envelope.idempotencyKey||!envelope.correlationId)errors.push({code:'schema.invalid',field:'identity',message:'eventId, idempotencyKey and correlationId are required'});
+  if(!['withdrawal','sequencer','slashing'].includes(envelope.productId))errors.push({code:'schema.invalid',field:'productId',message:'Unsupported product'});
+  if(envelope.kind!==productKind[envelope.productId])errors.push({code:'schema.invalid',field:'kind',message:'Event kind does not match product'});
+  if(envelope.simulationOnly!==true)errors.push({code:'schema.invalid',field:'simulationOnly',message:'Only simulation envelopes are accepted in Beta'});
+  if(!envelope.source?.id||envelope.source.kind!=='simulated-monitor')errors.push({code:'source.invalid',field:'source',message:'Source identity is incomplete'});
+  if(envelope.productId==='withdrawal'&&Number(envelope.payload.durationMinutes)<0)errors.push({code:'payload.invalid',field:'payload.durationMinutes',message:'Duration must be non-negative'});
+  if(envelope.productId==='sequencer'&&Number(envelope.payload.durationMinutes)<0)errors.push({code:'payload.invalid',field:'payload.durationMinutes',message:'Duration must be non-negative'});
+  if(envelope.productId==='slashing'&&typeof envelope.payload.attributable!=='boolean')errors.push({code:'payload.invalid',field:'payload.attributable',message:'Slashing requires boolean attributable'});
+  const ageSeconds=Math.max(0,Math.floor((new Date(now).getTime()-new Date(envelope.observedAt).getTime())/1000));
+  if(ageSeconds>envelope.freshness.maxAgeSeconds){errors.push({code:'freshness.stale',field:'observedAt',message:'Source observation is older than the freshness window'});}
+  if(envelope.signature.algorithm!=='simulation'||!envelope.signature.value)errors.push({code:'signature.invalid',field:'signature',message:'Simulation signature is missing'});
+  const fingerprint=envelopeFingerprint(envelope);
+  return {valid:errors.length===0,errors,fingerprint,idempotencyKey:envelope.idempotencyKey};
+}
+
+export function envelopeToRiskEvent(envelope:RiskEventEnvelope):RiskEvent{return {id:envelope.eventId,productId:envelope.productId,kind:envelope.kind,occurredAt:envelope.observedAt,status:'verified',fingerprint:envelopeFingerprint(envelope),payload:envelope.payload}}
+export function ingestEnvelopeBatch(envelopes:RiskEventEnvelope[],existingEvents:RiskEvent[]=[],existingEvidence:EvidencePacket[]=[],now=envelopes[0]?.receivedAt):IngestionResult{
+  const first=envelopes[0];
+  if(!first)return {validation:{valid:false,errors:[{code:'schema.invalid',field:'envelope',message:'At least one envelope is required'}],fingerprint:'',idempotencyKey:''},duplicate:false};
+  const validation=validateEnvelope(first,now);
+  const duplicate=existingEvents.some(event=>event.fingerprint===validation.fingerprint)||existingEvidence.some(packet=>packet.fingerprint===validation.fingerprint);
+  if(!validation.valid||duplicate)return {validation,duplicate};
+  const event=envelopeToRiskEvent(first);
+  const observations=envelopes.map(envelope=>({id:envelope.source.id,name:envelope.source.name,kind:'simulated',observedAt:envelope.observedAt,latencyMs:Math.max(0,new Date(envelope.receivedAt).getTime()-new Date(envelope.observedAt).getTime()),normalizedValue:envelope.productId==='withdrawal'?`${envelope.payload.durationMinutes}m-delay`:envelope.productId==='sequencer'?`${envelope.payload.durationMinutes}m-outage`:Boolean(envelope.payload.attributable)?'attributable-slashing':'no-slashing',confidence:.96,status:'healthy' as const}));
+  const evidence=aggregateEvidence(event,observations,now);
+  return {validation,duplicate,event,evidence,relation:{eventId:event.id,evidenceId:evidence.id,correlationId:first.correlationId}};
+}
