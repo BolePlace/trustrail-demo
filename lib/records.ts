@@ -9,6 +9,15 @@ export type EvidenceRecord={organizationId?:string;id:string;eventId:string;sour
 export type SettlementRecord={organizationId?:string;id:string;claimId:string;amount:number;currency:'USDC';status:'simulated';settledAt:string};
 export type AuditLogRecord={organizationId?:string;id:string;entityType:string;entityId:string;action:string;at:string;metadata:Record<string,string|number|boolean>};
 export const RECORD_KEYS={events:'trustrail-events-v1',policies:'trustrail-policies-v1',claims:'trustrail-claims-v1',evidence:'trustrail-evidence-v1',settlements:'trustrail-settlements-v1',audits:'trustrail-audits-v1'} as const;
-export function readRecords<T>(key:string,storage?:Pick<Storage,'getItem'>,fallback:T[]=[]):T[]{if(!storage)return fallback;try{const raw=storage.getItem(key);return raw?JSON.parse(raw):fallback}catch{return fallback}}
+export function readRecords<T>(key:string,storage?:Pick<Storage,'getItem'>,fallback:T[]=[]):T[]{
+  if(!storage)return fallback;
+  try{
+    const raw=storage.getItem(key);
+    if(!raw)return fallback;
+    const parsed:unknown=JSON.parse(raw);
+    return Array.isArray(parsed)?parsed as T[]:fallback;
+  }catch{return fallback}
+}
 export function appendRecord<T>(key:string,record:T,storage?:Pick<Storage,'getItem'|'setItem'>):T[]{const rows=readRecords<T>(key,storage);const next=[record,...rows];storage?.setItem(key,JSON.stringify(next));return next}
 export function updateRecord<T extends {id:string}>(key:string,id:string,patch:Partial<T>,storage?:Pick<Storage,'getItem'|'setItem'>):T[]{const rows=readRecords<T>(key,storage);const next=rows.map(row=>row.id===id?{...row,...patch}:row);storage?.setItem(key,JSON.stringify(next));return next}
+
