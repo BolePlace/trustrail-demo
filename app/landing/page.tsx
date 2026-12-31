@@ -17,21 +17,21 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-const products = [
+type Icon = typeof ShieldCheck;\n\nconst products: Array<[string, string, string, string]> = [
   ['01', '链与排序器停机保障', '指定链、排序器和关键基础设施的可验证停机事件保障', '试点优先'],
   ['02', '交易所提币延迟保障', '指定平台、资产和网络的短期提现连续性保障', '试点优先'],
   ['03', '稳定币脱锚保障', '以多源价格指数和持续时间定义事件边界', '目录产品'],
   ['04', '验证者罚没保障', '围绕登记验证者的可归因协议罚没事件', '目录产品'],
 ];
 
-const chain = [
+const chain: Array<[string, string, string, Icon]> = [
   ['01', 'Risk Object', '锁定标的、资产与网络', ShieldCheck],
   ['02', 'Evidence', '多源事件证据', Network],
   ['03', 'Versioned Rule', '版本化触发规则', Layers3],
   ['04', 'Settlement', '可审计结算记录', LockKeyhole],
 ];
 
-const principles = [
+const principles: Array<[string, string, string, string, Icon, string]> = [
   ['01', 'RULES FIRST', '规则先于承诺', '规则版本、触发窗口与赔付比例先被写清楚，再进入承保沟通。', ShieldCheck, 'v1.0 · 可追溯'],
   ['02', 'EVIDENCE LED', '多源验证', '把链上状态、基础设施指标和外部数据组织为可复核的事件证据。', Network, '5 sources · 一致性'],
   ['03', 'CLEAR BOUNDARIES', '边界清晰', '承保由持牌伙伴承担，TrustRail 专注风险事件、保单与理赔运营。', LockKeyhole, 'Partner-led · 模拟'],
@@ -194,7 +194,7 @@ export default function Landing() {
         <div className="mx-auto max-w-7xl px-6 py-24">
           <div className="max-w-2xl"><div className="text-sm font-bold text-teal-300">HOW IT WORKS</div><h2 className="mt-3 text-4xl font-bold md:text-5xl">从数据到赔付，保持每一步可解释</h2></div>
           <div className="mt-14 grid gap-5 md:grid-cols-4">
-            {[['01', '定义风险', '锁定标的、网络、资产和触发窗口', Database], ['02', '监测事件', '接收多源数据并记录时间线', Activity], ['03', '验证证据', '校验来源一致性和规则版本', ShieldCheck], ['04', '执行理赔', '按规则计算并生成审计记录', CheckCircle2]].map(([number, title, detail, Icon]) => <div key={number} className="border-t border-teal-700 pt-5"><div className="flex items-center justify-between text-teal-300"><span className="text-sm font-bold">{number}</span><Icon size={18} /></div><h3 className="mt-5 text-xl font-bold">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-300">{detail}</p></div>)}
+            {steps.map(([number, title, detail, Icon]) => <div key={number} className="border-t border-teal-700 pt-5"><div className="flex items-center justify-between text-teal-300"><span className="text-sm font-bold">{number}</span><Icon size={18} /></div><h3 className="mt-5 text-xl font-bold">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-300">{detail}</p></div>)}
           </div>
         </div>
       </section>
