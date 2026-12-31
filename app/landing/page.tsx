@@ -17,7 +17,9 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-type Icon = typeof ShieldCheck;\n\nconst products: Array<[string, string, string, string]> = [
+type Icon = typeof ShieldCheck;
+
+const products: Array<[string, string, string, string]> = [
   ['01', '链与排序器停机保障', '指定链、排序器和关键基础设施的可验证停机事件保障', '试点优先'],
   ['02', '交易所提币延迟保障', '指定平台、资产和网络的短期提现连续性保障', '试点优先'],
   ['03', '稳定币脱锚保障', '以多源价格指数和持续时间定义事件边界', '目录产品'],
