@@ -1,6 +1,6 @@
 export type EventRecord={organizationId?:string;id:string;productId:string;kind:string;status:'detected'|'verifying'|'verified'|'paid';createdAt:string;payload:Record<string,string|number|boolean>;fingerprint?:string};
 export type PolicyRecord={organizationId?:string;id:string;productId:string;holder:string;coverage:number;premium:number;days:number;status:'active'|'triggered'|'paid';createdAt:string};
-export type ClaimRecord={organizationId?:string;id:string;policyId:string;eventId:string;status:'open'|'verifying'|'paid'|'rejected';amount:number;createdAt:string;ruleVersion?:string};
+export type ClaimRecord={organizationId?:string;id:string;policyId:string;eventId:string;status:'open'|'review'|'verifying'|'approved'|'paid'|'rejected';amount:number;createdAt:string;ruleVersion?:string};
 export type EvidenceSourceStatus='healthy'|'stale'|'conflicted'|'unavailable';
 export type EvidenceConsistency='consistent'|'conflicted'|'insufficient';
 export type EvidenceFreshness='fresh'|'stale';
