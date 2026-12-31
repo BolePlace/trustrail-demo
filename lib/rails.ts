@@ -4,7 +4,7 @@ export type RiskEvent={id:string;productId:string;kind:string;occurredAt:string;
 export type EvidencePacket=EvidenceRecord;
 export type EvidenceObservation={id:string;name:string;kind:string;observedAt:string;latencyMs:number;normalizedValue:string;confidence:number;status?:EvidenceSourceStatus};
 export type PolicyRule={productId:string;version:string;threshold:number;windowMinutes:number;payoutRate:number};
-export type Claim={id:string;policyId:string;eventId:string;status:'open'|'verifying'|'paid'|'rejected';amount:number;ruleVersion:string;createdAt:string};
+export type Claim={id:string;policyId:string;eventId:string;status:'open'|'review'|'verifying'|'approved'|'paid'|'rejected';amount:number;ruleVersion:string;createdAt:string};
 export type Settlement={id:string;claimId:string;amount:number;currency:'USDC';status:'simulated';settledAt:string};
 export type AuditLog={id:string;entityType:string;entityId:string;action:string;at:string;metadata:Record<string,string|number|boolean>};
 export function canonicalJson(value:unknown):string{if(value===null||typeof value!=='object')return JSON.stringify(value);if(Array.isArray(value))return `[${value.map(canonicalJson).join(',')}]`;return `{${Object.keys(value as Record<string,unknown>).sort().map(k=>`${JSON.stringify(k)}:${canonicalJson((value as Record<string,unknown>)[k])}`).join(',')}}`}
@@ -22,3 +22,4 @@ export function buildClaim(policy:PolicyRecord,event:RiskEvent):Claim{const rule
 export function buildSettlement(claim:Claim):Settlement{return {id:`SET-${Date.now()}`,claimId:claim.id,amount:claim.amount,currency:'USDC',status:'simulated',settledAt:new Date().toISOString()}}
 export function toEventRecord(event:RiskEvent):EventRecord{return {id:event.id,productId:event.productId,kind:event.kind,status:event.status,createdAt:event.occurredAt,payload:event.payload,fingerprint:event.fingerprint}}
 export function toClaimRecord(claim:Claim):ClaimRecord{return {id:claim.id,policyId:claim.policyId,eventId:claim.eventId,status:claim.status,amount:claim.amount,createdAt:claim.createdAt,ruleVersion:claim.ruleVersion}}
+
