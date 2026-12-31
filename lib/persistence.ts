@@ -1,21 +1,38 @@
-import {appendRecord,readRecords,updateRecord} from './records';
+import {appendRecord,readRecords,updateRecord,AuditLogRecord} from './records';
 
+export type RepositoryErrorCode='storage.unavailable'|'scope.denied'|'duplicate.idempotency'|'record.invalid'|'migration.failed';
+export type RepositoryError={code:RepositoryErrorCode;message:string};
+export type RepositoryResult<T>={ok:true;value:T}|{ok:false;error:RepositoryError};
+export type RepositoryScope={organizationId:string;actorId?:string};
+export type VersionedRecord={organizationId?:string;recordVersion?:number;id?:string;idempotencyKey?:string};
+export const CURRENT_RECORD_VERSION=2;
+export const IDEMPOTENCY_KEY='trustrail-repository-idempotency-v1';
+export const SCENARIO_KEY='trustrail-scenario-pack-v1';
 export interface TrustRailStore {
   read<T>(key:string,fallback:T[]):T[];
   append<T>(key:string,record:T):T[];
   update<T extends {id:string}>(key:string,id:string,patch:Partial<T>):T[];
+  getValue(key:string):string|null;
+  setValue(key:string,value:string):boolean;
+  removeValue(key:string):void;
 }
-
+export interface TrustRailRepository extends TrustRailStore {
+  listScoped<T extends VersionedRecord>(key:string,scope:RepositoryScope):RepositoryResult<T[]>;
+  readScoped<T extends VersionedRecord>(key:string,scope:RepositoryScope):RepositoryResult<T[]>;
+  appendScoped<T extends VersionedRecord>(key:string,record:T,scope:RepositoryScope,idempotencyKey?:string):RepositoryResult<T>;
+  updateScoped<T extends VersionedRecord & {id:string}>(key:string,id:string,patch:Partial<T>,scope:RepositoryScope):RepositoryResult<T>;
+  appendAudit(audit:AuditLogRecord,scope:RepositoryScope):RepositoryResult<AuditLogRecord>;
+}
 export interface TrustRailServerAdapter {
-  read<T>(key:string,scope:{organizationId:string}):Promise<T[]>;
-  append<T>(key:string,record:T,scope:{organizationId:string}):Promise<T>;
-  update<T extends {id:string}>(key:string,id:string,patch:Partial<T>,scope:{organizationId:string}):Promise<T>;
+  listScoped<T extends VersionedRecord>(key:string,scope:RepositoryScope):Promise<RepositoryResult<T[]>>;
+  appendScoped<T extends VersionedRecord>(key:string,record:T,scope:RepositoryScope,idempotencyKey?:string):Promise<RepositoryResult<T>>;
+  updateScoped<T extends VersionedRecord & {id:string}>(key:string,id:string,patch:Partial<T>,scope:RepositoryScope):Promise<RepositoryResult<T>>;
 }
-
-export function createLocalStorageStore(storage?:Pick<Storage,'getItem'|'setItem'>):TrustRailStore {
-  return {
-    read:<T>(key:string,fallback:T[]=[])=>readRecords<T>(key,storage,fallback),
-    append:<T>(key:string,record:T)=>appendRecord<T>(key,record,storage),
-    update:<T extends {id:string}>(key:string,id:string,patch:Partial<T>)=>updateRecord<T>(key,id,patch,storage),
-  };
-}
+function migrate<T extends VersionedRecord>(record:T,organizationId:string):T{const next={...record,recordVersion:record.recordVersion??CURRENT_RECORD_VERSION};return next.organizationId?next:{...next,organizationId}}
+function isVisible(record:VersionedRecord,scope:RepositoryScope):boolean{return !record.organizationId||record.organizationId===scope.organizationId}
+function scopeError():RepositoryResult<never>{return {ok:false,error:{code:'scope.denied',message:'Resource is outside the current organization scope'}}}
+function safeParseMap(raw:string|null):Record<string,string>{try{const value=raw?JSON.parse(raw):{};return value&&typeof value==='object'?value:{}}catch{return {}}}
+function createBase(storage?:Pick<Storage,'getItem'|'setItem'> & Partial<Pick<Storage,'removeItem'>>):TrustRailStore{return {read:<T>(key:string,fallback:T[]=[])=>readRecords<T>(key,storage,fallback),append:<T>(key:string,record:T)=>appendRecord<T>(key,record,storage),update:<T extends {id:string}>(key:string,id:string,patch:Partial<T>)=>updateRecord<T>(key,id,patch,storage),getValue:(key)=>{try{return storage?.getItem(key)??null}catch{return null}},setValue:(key,value)=>{try{storage?.setItem(key,value);return true}catch{return false}},removeValue:(key)=>{try{storage?.removeItem?.(key)}catch{}}}}
+export function createLocalStorageStore(storage?:Pick<Storage,'getItem'|'setItem'> & Partial<Pick<Storage,'removeItem'>>):TrustRailStore{return createBase(storage)}
+export function createLocalStorageRepository(storage?:Pick<Storage,'getItem'|'setItem'> & Partial<Pick<Storage,'removeItem'>>):TrustRailRepository{const base=createBase(storage);const repository:TrustRailRepository={...base,listScoped:<T extends VersionedRecord>(key:string,scope:RepositoryScope)=>{try{return {ok:true,value:base.read<T>(key,[]).filter(record=>isVisible(record,scope)).map(record=>migrate(record,scope.organizationId))}}catch{return {ok:false,error:{code:'storage.unavailable',message:'Storage could not be read'}}}},readScoped:<T extends VersionedRecord>(key:string,scope:RepositoryScope)=>repository.listScoped<T>(key,scope),appendScoped:<T extends VersionedRecord>(key:string,record:T,scope:RepositoryScope,idempotencyKey?:string)=>{if(record.organizationId&&record.organizationId!==scope.organizationId)return scopeError();const map=safeParseMap(base.getValue(IDEMPOTENCY_KEY));if(idempotencyKey&&map[idempotencyKey])return {ok:false,error:{code:'duplicate.idempotency',message:'Idempotency key already exists'}};const next=migrate({...record,organizationId:record.organizationId??scope.organizationId},scope.organizationId);base.append(key,next);if(idempotencyKey){map[idempotencyKey]=String(next.id??idempotencyKey);base.setValue(IDEMPOTENCY_KEY,JSON.stringify(map))}return {ok:true,value:next}},updateScoped:<T extends VersionedRecord & {id:string}>(key:string,id:string,patch:Partial<T>,scope:RepositoryScope)=>{const rows=base.read<T>(key,[]);const current=rows.find(row=>row.id===id);if(!current)return {ok:false,error:{code:'record.invalid',message:'Record was not found'}};if(!isVisible(current,scope))return scopeError();const updated={...current,...patch,organizationId:scope.organizationId,recordVersion:CURRENT_RECORD_VERSION};base.update(key,id,updated);return {ok:true,value:updated}},appendAudit:(audit,scope)=>{if(audit.organizationId&&audit.organizationId!==scope.organizationId)return scopeError();const next={...audit,organizationId:scope.organizationId};base.append('trustrail-audits-v1',next);return {ok:true,value:next}}};return repository}
+export function createMemoryRepository(seed:Record<string,unknown[]>= {}):TrustRailRepository{const data:Record<string,unknown[]>={...seed};const values:Record<string,string>={};const base:TrustRailStore={read:<T>(key:string,fallback:T[]=[])=>Array.isArray(data[key])?data[key] as T[]:fallback,append:<T>(key:string,record:T)=>{data[key]=[record,...(data[key]??[])];return data[key] as T[]},update:<T extends {id:string}>(key:string,id:string,patch:Partial<T>)=>{data[key]=(data[key]??[]).map((row:any)=>row.id===id?{...row,...patch}:row);return data[key] as T[]},getValue:key=>values[key]??null,setValue:(key,value)=>{values[key]=value;return true},removeValue:key=>{delete values[key]}};return {...base,listScoped:<T extends VersionedRecord>(key:string,scope:RepositoryScope)=>({ok:true,value:base.read<T>(key,[]).filter(row=>isVisible(row,scope)).map(row=>migrate(row,scope.organizationId))}),readScoped:<T extends VersionedRecord>(key:string,scope:RepositoryScope)=>({ok:true,value:base.read<T>(key,[]).filter(row=>isVisible(row,scope)).map(row=>migrate(row,scope.organizationId))}),appendScoped:<T extends VersionedRecord>(key:string,record:T,scope:RepositoryScope,idempotencyKey?:string)=>{if(record.organizationId&&record.organizationId!==scope.organizationId)return scopeError();const map=safeParseMap(values[IDEMPOTENCY_KEY]??null);if(idempotencyKey&&map[idempotencyKey])return {ok:false,error:{code:'duplicate.idempotency',message:'Idempotency key already exists'}};const next=migrate({...record,organizationId:record.organizationId??scope.organizationId},scope.organizationId);base.append(key,next);if(idempotencyKey)values[IDEMPOTENCY_KEY]=JSON.stringify({...map,[idempotencyKey]:String(next.id??idempotencyKey)});return {ok:true,value:next}},updateScoped:<T extends VersionedRecord & {id:string}>(key:string,id:string,patch:Partial<T>,scope:RepositoryScope)=>{const current=base.read<T>(key,[]).find(row=>row.id===id);if(!current)return {ok:false,error:{code:'record.invalid',message:'Record was not found'}};if(!isVisible(current,scope))return scopeError();const updated={...current,...patch,organizationId:scope.organizationId,recordVersion:CURRENT_RECORD_VERSION};base.update(key,id,updated);return {ok:true,value:updated}},appendAudit:(audit,scope)=>{if(audit.organizationId&&audit.organizationId!==scope.organizationId)return scopeError();const next={...audit,organizationId:scope.organizationId};base.append('trustrail-audits-v1',next);return {ok:true,value:next}}}}
