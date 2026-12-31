@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import {
   Activity,
+  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   ChevronDown,
@@ -108,6 +109,11 @@ export default function Landing() {
   const [language, setLanguage] = useState<Lang>('en');
   const t = text[language];
   const pick = (pair: Pair) => pair[language === 'en' ? 0 : 1];
+  const flowNodes: Array<{ title: string; sub: string; tone: 'amber' | 'cyan' | 'green'; icon: Icon }> = [
+    { title: t.risk, sub: t.riskSub, tone: 'amber', icon: AlertTriangle },
+    { title: t.evidence, sub: t.evidenceSub, tone: 'cyan', icon: Layers3 },
+    { title: t.settlement, sub: t.settlementSub, tone: 'green', icon: ShieldCheck },
+  ];
 
   useEffect(() => {
     document.title = 'TrustRail · Digital Asset Protection Rails';
@@ -117,10 +123,13 @@ export default function Landing() {
     <main className="min-h-screen overflow-hidden bg-[#eef6fa] text-[#0b2034]">
       <nav className="bg-[#0d2b40] text-white">
         <div className="mx-auto flex h-[86px] max-w-[1600px] items-center justify-between px-6 lg:px-10">
-          <a href="/landing/" className="flex items-center gap-3">
-            <span className="relative block h-8 w-9"><i className="absolute left-0 top-1 h-4 w-3 -skew-x-[28deg] bg-teal-300" /><i className="absolute left-4 top-1 h-4 w-3 -skew-x-[28deg] bg-teal-300" /></span>
-            <span><strong className="block text-[22px] leading-none tracking-[-.03em]">TRUSTRAIL</strong><small className="block mt-2 text-[11px] text-slate-300">{t.tagline}</small></span>
-          </a>
+          <div className="flex items-center gap-7">
+            <a href="/landing/" className="flex items-center gap-3">
+              <span className="relative block h-8 w-9"><i className="absolute left-0 top-1 h-5 w-3 -skew-x-[28deg] rounded-[2px] bg-[#43f2c3]" /><i className="absolute left-4 top-1 h-5 w-3 -skew-x-[28deg] rounded-[2px] bg-[#43f2c3]" /></span>
+              <strong className="block text-[22px] leading-none tracking-[-.03em]">TRUSTRAIL</strong>
+            </a>
+            <span className="hidden h-7 w-px bg-cyan-100/40 md:block" />
+          </div>
           <div className="hidden items-center gap-14 text-[16px] text-slate-200 md:flex">{t.nav.map((label, i) => <a key={label} href={i === 0 ? '#products' : i === 1 ? '#how' : '#partners'} className="transition hover:text-teal-200">{label}</a>)}</div>
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => setLanguage(language === 'en' ? 'zh' : 'en')} className="flex items-center gap-1 rounded-lg border border-cyan-100/40 bg-white/5 px-4 py-3 text-sm text-white hover:bg-white/10">{language === 'en' ? '中文' : 'English'}<ChevronDown size={13} /></button>
@@ -131,20 +140,20 @@ export default function Landing() {
 
       <section className="relative overflow-hidden bg-[radial-gradient(circle_at_82%_42%,rgba(105,204,215,.3),transparent_33%),linear-gradient(135deg,#0b2e47_0%,#0d4a65_54%,#3c7787_100%)] text-white">
         <div className="absolute inset-0 opacity-20 [background-image:linear-gradient(rgba(220,245,250,.12)_1px,transparent_1px),linear-gradient(90deg,rgba(220,245,250,.12)_1px,transparent_1px)] [background-size:58px_58px]" />
-        <div className="relative mx-auto grid min-h-[680px] max-w-[1600px] items-center gap-12 px-6 pb-28 pt-20 lg:grid-cols-[.98fr_1.02fr] lg:px-10 lg:pb-36 lg:pt-24">
-          <div className="pb-28 lg:pb-44">
+        <div className="relative mx-auto grid min-h-[520px] max-w-[1600px] items-center gap-12 px-6 pb-20 pt-10 lg:grid-cols-[.98fr_1.02fr] lg:px-10 lg:pb-24 lg:pt-7">
+          <div>
             <div className="inline-flex rounded-full border border-cyan-100/45 bg-white/10 px-4 py-2 text-[11px] font-semibold text-cyan-50">{t.heroEyebrow}</div>
-            <h1 className="mt-8 max-w-[680px] text-[64px] font-bold leading-[.97] tracking-[-.06em] md:text-[84px] lg:text-[88px]">{t.heroTitle}<br /><span className="text-teal-200">{t.heroAccent}</span></h1>
+            <h1 className="mt-8 max-w-[760px] text-[64px] font-bold leading-[.97] tracking-[-.06em] md:text-[84px] lg:text-[88px]">{t.heroTitle}<br /><span className="text-teal-200">{t.heroAccent}</span></h1>
             <p className="mt-8 max-w-[640px] text-[25px] leading-[1.35] text-slate-200">{t.heroBody}</p>
             <div className="mt-10 flex flex-wrap items-center gap-8"><a href="/protect/" className="rounded-xl border border-teal-100/80 bg-[#5cf1c9] px-7 py-4 text-lg font-bold !text-[#062236] shadow-[0_0_34px_rgba(92,241,201,.42)] transition hover:bg-[#7af6d5]">{t.demo}<ArrowRight size={18} className="ml-3 inline" /></a><div className="space-y-2 text-[16px] text-white">{t.bullets.map((bullet) => <div key={bullet} className="flex items-center gap-2"><span className="grid h-4 w-4 place-items-center rounded-full bg-teal-300 text-[10px] font-black text-[#0a3043]">✓</span>{bullet}</div>)}</div></div>
           </div>
-          <div className="relative pb-24 lg:pb-40"><div className="absolute -inset-8 rounded-full bg-cyan-200/15 blur-3xl" /><div className="relative rounded-[25px] border border-cyan-100/45 bg-white/15 p-3 shadow-2xl backdrop-blur-xl"><div className="rounded-[18px] border border-cyan-100/30 bg-[#12344a]/70 p-6">
+          <div className="relative"><div className="absolute -inset-8 rounded-full bg-cyan-200/15 blur-3xl" /><div className="relative rounded-[25px] border border-cyan-100/45 bg-white/15 p-3 shadow-2xl backdrop-blur-xl"><div className="rounded-[18px] border border-cyan-100/30 bg-[#12344a]/70 p-6">
             <div className="flex items-center justify-between"><div className="flex items-center gap-3"><span className="relative block h-6 w-7"><i className="absolute left-0 top-1 h-3 w-2 -skew-x-[28deg] bg-teal-300" /><i className="absolute left-3 top-1 h-3 w-2 -skew-x-[28deg] bg-teal-300" /></span><span className="text-lg font-bold">TRUSTRAIL <span className="ml-3 border-l border-white/40 pl-3 text-sm font-normal text-slate-200">{t.flowTitle}</span></span></div><span className="rounded-full bg-emerald-300/20 px-3 py-1 text-xs font-bold text-emerald-100">◉ {t.coverage}</span></div>
-            <div className="mt-7 grid grid-cols-3 gap-3">{[[t.risk, t.riskSub, 'amber'], [t.evidence, t.evidenceSub, 'cyan'], [t.settlement, t.settlementSub, 'green']].map(([title, sub, tone]) => <div key={title} className={`rounded-2xl border p-5 ${tone === 'amber' ? 'border-amber-200/75 bg-amber-200/10' : tone === 'green' ? 'border-emerald-200/75 bg-emerald-200/10' : 'border-cyan-100/70 bg-cyan-100/10'}`}><div className="text-3xl">{tone === 'amber' ? '⚠' : tone === 'green' ? '✓' : '▱'}</div><div className="mt-3 text-lg font-bold">{title}</div><div className="mt-1 text-xs text-slate-200">{sub}</div></div>)}</div>
+            <div className="mt-7 grid grid-cols-3 gap-3">{flowNodes.map(({ title, sub, tone, icon: NodeIcon }) => <div key={title} className={`rounded-2xl border p-5 ${tone === 'amber' ? 'border-amber-200/75 bg-amber-200/10' : tone === 'green' ? 'border-emerald-200/75 bg-emerald-200/10' : 'border-cyan-100/70 bg-cyan-100/10'}`}><NodeIcon size={37} strokeWidth={1.8} className={tone === 'amber' ? 'text-[#ffe27a]' : tone === 'green' ? 'text-[#72f6d0]' : 'text-[#a7eeff]'} /><div className="mt-4 text-xl font-bold">{title}</div><div className="mt-2 text-sm leading-5 text-slate-200">{sub}</div></div>)}</div>
             <div className="mt-4 grid grid-cols-4 rounded-2xl border border-cyan-100/30 bg-white/10">{t.metrics.map(([label, value]) => <div key={label} className="border-r border-white/15 p-4 last:border-r-0"><div className="text-xs text-slate-200">{label}</div><div className="mt-2 text-2xl font-bold text-white">{value}</div></div>)}</div>
           </div></div></div>
         </div>
-        <svg className="absolute bottom-[-1px] left-0 h-40 w-full" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true"><path d="M0 125 C180 72 280 158 470 112 S760 56 920 112 S1190 158 1440 78 L1440 180 L0 180Z" fill="url(#waveFill)" opacity=".62" /><path d="M0 125 C180 72 280 158 470 112 S760 56 920 112 S1190 158 1440 78" fill="none" stroke="rgba(153,246,228,.9)" strokeWidth="2.5" /><path d="M0 146 C180 90 300 168 500 126 S800 76 980 126 S1210 168 1440 94" fill="none" stroke="rgba(207,250,254,.58)" strokeWidth="1.5" /><path d="M0 168 C180 122 300 180 500 145 S800 100 980 146 S1210 180 1440 118" fill="none" stroke="rgba(207,250,254,.28)" /><defs><linearGradient id="waveFill" x1="0" x2="1"><stop offset="0" stopColor="#b9effd" stopOpacity=".18" /><stop offset=".52" stopColor="#32e7c0" stopOpacity=".38" /><stop offset="1" stopColor="#d7f9ff" stopOpacity=".1" /></linearGradient></defs></svg>
+        <svg className="absolute bottom-[-1px] left-0 h-28 w-full" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true"><path d="M0 125 C180 72 280 158 470 112 S760 56 920 112 S1190 158 1440 78 L1440 180 L0 180Z" fill="url(#waveFill)" opacity=".62" /><path d="M0 125 C180 72 280 158 470 112 S760 56 920 112 S1190 158 1440 78" fill="none" stroke="rgba(153,246,228,.9)" strokeWidth="2.5" /><path d="M0 146 C180 90 300 168 500 126 S800 76 980 126 S1210 168 1440 94" fill="none" stroke="rgba(207,250,254,.58)" strokeWidth="1.5" /><path d="M0 168 C180 122 300 180 500 145 S800 100 980 146 S1210 180 1440 118" fill="none" stroke="rgba(207,250,254,.28)" /><defs><linearGradient id="waveFill" x1="0" x2="1"><stop offset="0" stopColor="#b9effd" stopOpacity=".18" /><stop offset=".52" stopColor="#32e7c0" stopOpacity=".38" /><stop offset="1" stopColor="#d7f9ff" stopOpacity=".1" /></linearGradient></defs></svg>
       </section>
 
       <section id="products" className="-mt-1 relative z-10 bg-[#eaf4f8]"><div className="mx-auto max-w-[1600px] px-6 py-10 lg:px-10 lg:py-12"><div className="grid gap-5 md:grid-cols-3">{productRows.map(({ icon: Icon, title, body }) => <a href="/protect/" key={title[0]} className="group rounded-[27px] border border-[#c8dce6] bg-gradient-to-br from-white via-[#f9fdff] to-[#e5f3f7] p-8 shadow-[0_18px_40px_rgba(22,70,90,.13)] backdrop-blur transition hover:-translate-y-1 hover:border-teal-400"><div className="grid h-[74px] w-[74px] place-items-center rounded-2xl border border-[#a8efde] bg-gradient-to-br from-[#d9fff6] to-[#b5f1e5] text-[#087b68] shadow-[inset_0_1px_0_white]"><Icon size={34} strokeWidth={1.8} /></div><h3 className="mt-8 text-[25px] font-bold text-[#0b2034]">{pick(title)}</h3><p className="mt-4 min-h-[58px] text-[16px] leading-7 text-[#5d7482]">{pick(body)}</p><span className="mt-7 inline-flex items-center text-[15px] font-bold text-teal-700">{language === 'en' ? 'View protection logic' : '查看保障逻辑'} <ArrowRight size={15} className="ml-2 transition group-hover:translate-x-1" /></span></a>)}</div></div></section>
