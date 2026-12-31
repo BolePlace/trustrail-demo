@@ -18,6 +18,7 @@ export function readRecords<T>(key:string,storage?:Pick<Storage,'getItem'>,fallb
     return Array.isArray(parsed)?parsed as T[]:fallback;
   }catch{return fallback}
 }
-export function appendRecord<T>(key:string,record:T,storage?:Pick<Storage,'getItem'|'setItem'>):T[]{const rows=readRecords<T>(key,storage);const next=[record,...rows];storage?.setItem(key,JSON.stringify(next));return next}
-export function updateRecord<T extends {id:string}>(key:string,id:string,patch:Partial<T>,storage?:Pick<Storage,'getItem'|'setItem'>):T[]{const rows=readRecords<T>(key,storage);const next=rows.map(row=>row.id===id?{...row,...patch}:row);storage?.setItem(key,JSON.stringify(next));return next}
+function writeRecords<T>(key:string,rows:T[],storage?:Pick<Storage,'setItem'>):void{try{storage?.setItem(key,JSON.stringify(rows))}catch{/* Storage can be unavailable or quota-limited in a browser. */}}
+export function appendRecord<T>(key:string,record:T,storage?:Pick<Storage,'getItem'|'setItem'>):T[]{const rows=readRecords<T>(key,storage);const next=[record,...rows];writeRecords(key,next,storage);return next}
+export function updateRecord<T extends {id:string}>(key:string,id:string,patch:Partial<T>,storage?:Pick<Storage,'getItem'|'setItem'>):T[]{const rows=readRecords<T>(key,storage);const next=rows.map(row=>row.id===id?{...row,...patch}:row);writeRecords(key,next,storage);return next}
 
