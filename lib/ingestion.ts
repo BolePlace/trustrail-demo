@@ -23,6 +23,22 @@ export type RiskEventEnvelope={
   simulationOnly:true;
 };
 export type ValidationIssue={code:'schema.invalid'|'payload.invalid'|'source.invalid'|'freshness.stale'|'signature.invalid';field:string;message:string};
+export const MAX_PAYLOAD_BYTES=16_384;
+const SENSITIVE_FIELD=/^(?:private[_-]?key|secret|token|api[_-]?key|authorization|mnemonic|seed|password|passphrase|cookie)$/i;
+export function hasSensitiveField(value:unknown):boolean{
+  if(!value||typeof value!=='object')return false;
+  return Object.entries(value as Record<string,unknown>).some(([key,nested])=>SENSITIVE_FIELD.test(key)||hasSensitiveField(nested));
+}
+export function redactPayload<T>(value:T):T{
+  if(Array.isArray(value))return value.map(item=>redactPayload(item)) as T;
+  if(value&&typeof value==='object'){
+    const out:Record<string,unknown>={};
+    for(const [key,nested] of Object.entries(value as Record<string,unknown>))out[key]=SENSITIVE_FIELD.test(key)?'[REDACTED]':redactPayload(nested);
+    return out as T;
+  }
+  return value;
+}
+function payloadBytes(payload:unknown):number{try{return new TextEncoder().encode(JSON.stringify(payload)).length}catch{return MAX_PAYLOAD_BYTES+1}}
 export type ValidationResult={valid:boolean;errors:ValidationIssue[];fingerprint:string;idempotencyKey:string};
 export type IngestionResult={validation:ValidationResult;duplicate:boolean;event?:RiskEvent;evidence?:EvidencePacket;relation?:{eventId:string;evidenceId:string;correlationId:string}};
 export type SourceAdapter={id:string;productId:AdapterProduct;name:string;replay:(at?:string)=>RiskEventEnvelope[]};
@@ -50,6 +66,8 @@ export function validateEnvelope(envelope:RiskEventEnvelope,now=envelope.receive
   if(!['withdrawal','sequencer','slashing'].includes(envelope.productId))errors.push({code:'schema.invalid',field:'productId',message:'Unsupported product'});
   if(envelope.kind!==productKind[envelope.productId])errors.push({code:'schema.invalid',field:'kind',message:'Event kind does not match product'});
   if(envelope.simulationOnly!==true)errors.push({code:'schema.invalid',field:'simulationOnly',message:'Only simulation envelopes are accepted in Beta'});
+  if(payloadBytes(envelope.payload)>MAX_PAYLOAD_BYTES)errors.push({code:'payload.invalid',field:'payload',message:'Payload exceeds the maximum accepted size'});
+  if(hasSensitiveField(envelope.payload))errors.push({code:'payload.invalid',field:'payload',message:'Sensitive fields are not accepted in simulation payloads'});
   if(!envelope.source?.id||envelope.source.kind!=='simulated-monitor')errors.push({code:'source.invalid',field:'source',message:'Source identity is incomplete'});
   if(envelope.productId==='withdrawal'&&Number(envelope.payload.durationMinutes)<0)errors.push({code:'payload.invalid',field:'payload.durationMinutes',message:'Duration must be non-negative'});
   if(envelope.productId==='sequencer'&&Number(envelope.payload.durationMinutes)<0)errors.push({code:'payload.invalid',field:'payload.durationMinutes',message:'Duration must be non-negative'});
@@ -61,7 +79,7 @@ export function validateEnvelope(envelope:RiskEventEnvelope,now=envelope.receive
   return {valid:errors.length===0,errors,fingerprint,idempotencyKey:envelope.idempotencyKey};
 }
 
-export function envelopeToRiskEvent(envelope:RiskEventEnvelope):RiskEvent{return {id:envelope.eventId,productId:envelope.productId,kind:envelope.kind,occurredAt:envelope.observedAt,status:'verified',fingerprint:envelopeFingerprint(envelope),payload:envelope.payload}}
+export function envelopeToRiskEvent(envelope:RiskEventEnvelope):RiskEvent{return {id:envelope.eventId,productId:envelope.productId,kind:envelope.kind,occurredAt:envelope.observedAt,status:'verified',fingerprint:envelopeFingerprint(envelope),payload:redactPayload(envelope.payload)}}
 export function ingestEnvelopeBatch(envelopes:RiskEventEnvelope[],existingEvents:RiskEvent[]=[],existingEvidence:EvidencePacket[]=[],now=envelopes[0]?.receivedAt):IngestionResult{
   const first=envelopes[0];
   if(!first)return {validation:{valid:false,errors:[{code:'schema.invalid',field:'envelope',message:'At least one envelope is required'}],fingerprint:'',idempotencyKey:''},duplicate:false};
