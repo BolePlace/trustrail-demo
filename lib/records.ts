@@ -1,4 +1,4 @@
-export type EventRecord={id:string;productId:string;kind:string;status:'detected'|'verifying'|'verified'|'paid';createdAt:string;payload:Record<string,string|number|boolean>};
+export type EventRecord={id:string;productId:string;kind:string;status:'detected'|'verifying'|'verified'|'paid';createdAt:string;payload:Record<string,string|number|boolean>;fingerprint?:string};
 export type PolicyRecord={id:string;productId:string;holder:string;coverage:number;premium:number;days:number;status:'active'|'triggered'|'paid';createdAt:string};
 export type ClaimRecord={id:string;policyId:string;eventId:string;status:'open'|'verifying'|'paid'|'rejected';amount:number;createdAt:string;ruleVersion?:string};
 export type EvidenceRecord={id:string;eventId:string;source:string;observedAt:string;hash:string;confidence:number;verified:boolean};
