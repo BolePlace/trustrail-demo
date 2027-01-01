@@ -37,6 +37,14 @@ describe('TrustRail route and language contracts',()=>{
     const toggle=read('app/components/LanguageToggle.tsx');
     expect(toggle).toContain('aria-label');
   });
+  it('keeps fundraising claims grounded in the simulation state',()=>{
+    expect(landing).toContain('Simulation mode');
+    expect(landing).toContain('Partner Console');
+    expect(landing).not.toContain('$128.4M');
+    expect(landing).not.toContain('Protection Flow (Live)');
+    expect(read('docs/DEMO_SITE_FREEZE.md')).toContain('institutional');
+    expect(read('docs/DEMO_SITE_FREEZE.md')).toContain('Partner Pilot');
+  });
   it('keeps console anchors used by partner navigation',()=>{
     expect(consolePage).toContain('<ReadinessCenter language={language}/>');
     expect(read('app/console/ReadinessCenter.tsx')).toContain('id="readiness-center"');
