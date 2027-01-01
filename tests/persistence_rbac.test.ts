@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {createLocalStorageStore} from '../lib/persistence';
-import {DEMO_CONTEXT,can,belongsToOrganization,permissionLabel,AuthContext} from '../lib/rbac';
+import {DEMO_CONTEXT,can,belongsToOrganization,permissionLabel,Organization,AuthContext} from '../lib/rbac';
 
 function memory(){
   const data:Record<string,string>={};
