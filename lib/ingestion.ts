@@ -94,7 +94,7 @@ export function ingestEnvelopeBatch(envelopes:RiskEventEnvelope[],existingEvents
   const duplicate=existingEvents.some(event=>event.fingerprint===validation.fingerprint)||existingEvidence.some(packet=>packet.fingerprint===validation.fingerprint);
   if(!validation.valid||duplicate)return {validation,duplicate};
   const event=envelopeToRiskEvent(first);
-  const observations=envelopes.map(envelope=>({id:envelope.source.id,name:envelope.source.name,kind:'simulated',observedAt:envelope.observedAt,latencyMs:Math.max(0,new Date(envelope.receivedAt).getTime()-new Date(envelope.observedAt).getTime()),normalizedValue:envelope.productId==='withdrawal'?`${envelope.payload.durationMinutes}m-delay`:envelope.productId==='sequencer'?`${envelope.payload.durationMinutes}m-outage`:Boolean(envelope.payload.attributable)?'attributable-slashing':'no-slashing',confidence:.96,status:'healthy' as const}));
+  const observations=envelopes.map(envelope=>({id:envelope.source.id,name:envelope.source.name,kind:'simulated',observedAt:envelope.observedAt,latencyMs:Math.max(0,new Date(envelope.receivedAt).getTime()-new Date(envelope.observedAt).getTime()),normalizedValue:envelope.productId==='withdrawal'?`${String(envelope.payload.status??'delay')}:${envelope.payload.durationMinutes}m-delay`:envelope.productId==='sequencer'?`${envelope.payload.durationMinutes}m-outage`:Boolean(envelope.payload.attributable)?'attributable-slashing':'no-slashing',confidence:.96,status:'healthy' as const}));
   const evidence=aggregateEvidence(event,observations,now);
   return {validation,duplicate,event,evidence,relation:{eventId:event.id,evidenceId:evidence.id,correlationId:first.correlationId}};
 }
