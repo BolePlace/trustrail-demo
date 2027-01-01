@@ -49,6 +49,12 @@ npm run build
 - 引入 Playwright 端到端测试和无障碍检查
 - 在法律意见和承保伙伴确认后设计测试网资金流程
 
+## Withdrawal Continuity 服务边界
+
+- `lib/withdrawal.ts` 提供版本化的 `WithdrawalRequest`、`WithdrawalStatusEvent`、sandbox provider adapter、证据关联和 repository 持久化函数
+- `docs/WITHDRAWAL_CONTINUITY_CONTRACT.md` 说明静态导出架构下的 service module 边界，以及未来真实 API 需要补齐的认证、签名、事务、审计和结算能力
+- 当前只支持确定性的本地 replay fixture，不访问真实交易所、链节点、密钥、保费或赔付
+
 ## 本轮进展
 
 - 增加事件、保单和理赔记录的本地持久化数据结构
