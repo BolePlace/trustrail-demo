@@ -30,16 +30,16 @@ const text = {
     heroTitle: 'Programmable protection',
     heroAccent: 'for digital-asset risk',
     heroBody: 'Objective events become auditable, automatic protection.',
-    bullets: ['On-chain & off-chain events', 'Verifiable evidence', 'Automatic settlement'],
-    flowTitle: 'Protection Flow (Live)',
-    coverage: 'Active Coverage',
+    bullets: ['On-chain & off-chain events', 'Verifiable evidence', 'Rule-based settlement demo'],
+    flowTitle: 'Protection Flow (Simulation)',
+    coverage: 'Simulation mode',
     risk: 'Risk Event',
     evidence: 'Evidence Packet',
     settlement: 'Settlement',
     riskSub: 'Objective event detected',
     evidenceSub: 'Verifiable, tamper-evident',
-    settlementSub: 'Automatic payout executed',
-    metrics: [['Coverage (TVL)', '$128.4M'], ['Protected Protocols', '37'], ['Avg. Settlement Time', '38s'], ['Events (30d)', '12']],
+    settlementSub: 'Simulated settlement recorded',
+    metrics: [['Current mode', 'Simulation'], ['Partner pilot', 'Planned'], ['Live underwriting', 'Not active'], ['Live data feeds', '0']],
     products: 'Products',
     evidenceOs: 'Evidence OS',
     evidenceOsBody: 'A verifiable event layer that turns real-world and on-chain events into automatic protection.',
@@ -61,16 +61,16 @@ const text = {
     heroTitle: '让可编程的保障',
     heroAccent: '覆盖数字资产风险',
     heroBody: '让客观事件转化为可审计、可自动执行的保障。',
-    bullets: ['链上与链下事件', '可验证证据', '自动结算'],
-    flowTitle: '保障流程（实时）',
-    coverage: '保障已启用',
+    bullets: ['链上与链下事件', '可验证证据', '规则驱动的模拟结算'],
+    flowTitle: '保障流程（模拟）',
+    coverage: '模拟模式',
     risk: '风险事件',
     evidence: '证据包',
     settlement: '结算',
     riskSub: '已发现客观事件',
     evidenceSub: '可验证、防篡改',
-    settlementSub: '自动赔付已执行',
-    metrics: [['保障规模', '$128.4M'], ['受保护协议', '37'], ['平均结算时间', '38秒'], ['近30日事件', '12']],
+    settlementSub: '已记录模拟结算',
+    metrics: [['当前模式', 'Simulation'], ['伙伴试点', '规划中'], ['真实承保', '未启用'], ['真实数据源', '0']],
     products: '产品系统',
     evidenceOs: 'Evidence OS',
     evidenceOsBody: '把现实世界和链上事件转化为自动保障的可验证事件层。',
@@ -133,7 +133,7 @@ export default function Landing() {
           <div className="hidden items-center gap-14 text-[16px] text-slate-200 md:flex">{t.nav.map((label, i) => <a key={label} href={i === 0 ? '#products' : i === 1 ? '#how' : '#partners'} className="transition hover:text-teal-200">{label}</a>)}</div>
           <div className="flex items-center gap-3">
             <LanguageToggle language={language} onChange={setLanguage} />
-            <a href="/protect/" className="rounded-lg border border-teal-100/80 bg-[#5cf1c9] px-5 py-3 text-sm font-bold !text-[#062236] shadow-[0_0_20px_rgba(92,241,201,.3)] transition hover:bg-[#7af6d5]">{t.demo}</a>
+            <div className="hidden items-center gap-2 lg:flex"><a href="/protect/" className="rounded-lg border border-teal-100/80 bg-[#5cf1c9] px-4 py-2 text-sm font-bold !text-[#062236]">{t.demo}</a><a href="/console/" className="rounded-lg border border-white/30 px-4 py-2 text-sm font-bold text-white">{language === 'en' ? 'Partner Console' : 'Partner Console'}</a></div>
           </div>
         </div>
       </nav>
@@ -145,7 +145,7 @@ export default function Landing() {
             <div className="inline-flex rounded-full border border-cyan-100/45 bg-white/10 px-4 py-2 text-[11px] font-semibold text-cyan-50">{t.heroEyebrow}</div>
             <h1 className="mt-8 max-w-[760px] text-[64px] font-bold leading-[.97] tracking-[-.06em] md:text-[84px] lg:text-[88px]">{t.heroTitle}<br /><span className="text-teal-200">{t.heroAccent}</span></h1>
             <p className="mt-8 max-w-[640px] text-[25px] leading-[1.35] text-slate-200">{t.heroBody}</p>
-            <div className="mt-10 flex flex-wrap items-center gap-8"><a href="/protect/" className="rounded-xl border border-teal-100/80 bg-[#5cf1c9] px-7 py-4 text-lg font-bold !text-[#062236] shadow-[0_0_34px_rgba(92,241,201,.42)] transition hover:bg-[#7af6d5]">{t.demo}<ArrowRight size={18} className="ml-3 inline" /></a><div className="space-y-2 text-[16px] text-white">{t.bullets.map((bullet) => <div key={bullet} className="flex items-center gap-2"><span className="grid h-4 w-4 place-items-center rounded-full bg-teal-300 text-[10px] font-black text-[#0a3043]">✓</span>{bullet}</div>)}</div></div>
+            <div className="mt-10 flex flex-wrap items-center gap-4"><a href="/protect/" className="rounded-xl border border-teal-100/80 bg-[#5cf1c9] px-7 py-4 text-lg font-bold !text-[#062236] shadow-[0_0_34px_rgba(92,241,201,.42)] transition hover:bg-[#7af6d5]">{t.demo}<ArrowRight size={18} className="ml-3 inline" /></a><a href="/console/" className="rounded-xl border border-white/45 px-7 py-4 text-lg font-bold text-white">{language === 'en' ? 'Partner Console' : 'Partner Console'}</a><div className="space-y-2 text-[16px] text-white">{t.bullets.map((bullet) => <div key={bullet} className="flex items-center gap-2"><span className="grid h-4 w-4 place-items-center rounded-full bg-teal-300 text-[10px] font-black text-[#0a3043]">✓</span>{bullet}</div>)}</div></div>
           </div>
           <div className="relative"><div className="absolute -inset-8 rounded-full bg-cyan-200/15 blur-3xl" /><div className="relative rounded-[25px] border border-cyan-100/45 bg-white/15 p-3 shadow-2xl backdrop-blur-xl"><div className="rounded-[18px] border border-cyan-100/30 bg-[#12344a]/70 p-6">
             <div className="flex items-center justify-between"><div className="flex items-center gap-3"><span className="relative block h-6 w-7"><i className="absolute left-0 top-1 h-3 w-2 -skew-x-[28deg] bg-teal-300" /><i className="absolute left-3 top-1 h-3 w-2 -skew-x-[28deg] bg-teal-300" /></span><span className="text-lg font-bold">TRUSTRAIL <span className="ml-3 border-l border-white/40 pl-3 text-sm font-normal text-slate-200">{t.flowTitle}</span></span></div><span className="rounded-full bg-emerald-300/20 px-3 py-1 text-xs font-bold text-emerald-100">◉ {t.coverage}</span></div>
