@@ -8,6 +8,7 @@ describe('TrustRail route and language contracts',()=>{
   const protect=read('app/protect/page.tsx');
   const consolePage=read('app/console/page.tsx');
   const root=read('app/page.tsx');
+  const legacyAdmin=read('app/admin/page.tsx');
   it('keeps the three formal entry points connected',()=>{
     expect(root).toContain("import Landing from './landing/page'");
     expect(landing).toContain('href="/protect/"');
@@ -16,6 +17,7 @@ describe('TrustRail route and language contracts',()=>{
     expect(protect).toContain('href="/console/"');
     expect(consolePage).toContain('href="/landing/"');
     expect(consolePage).toContain('href="/protect/"');
+    expect(legacyAdmin).toContain("window.location.replace('/console/')");
   });
   it('keeps legacy principles as an internal landing anchor',()=>{
     expect(landing).toContain('id="principles"');
