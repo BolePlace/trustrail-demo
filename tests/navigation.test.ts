@@ -38,7 +38,7 @@ describe('TrustRail route and language contracts',()=>{
     expect(toggle).toContain('aria-label');
   });
   it('keeps console anchors used by partner navigation',()=>{
-    expect(consolePage).toContain('<ReadinessCenter/>');
+    expect(consolePage).toContain('<ReadinessCenter language={language}/>');
     expect(read('app/console/ReadinessCenter.tsx')).toContain('id="readiness-center"');
     expect(read('app/console/IntegrationKitPanel.tsx')).toContain('id="integration-kit"');
     expect(read('app/console/ScenarioPackPanel.tsx')).toContain('id="scenario-pack"');
