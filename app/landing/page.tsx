@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import LanguageToggle from '../components/LanguageToggle';
 import {
   Activity,
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
-  ChevronDown,
   ChevronRight,
   Database,
   Fingerprint,
@@ -132,7 +132,7 @@ export default function Landing() {
           </div>
           <div className="hidden items-center gap-14 text-[16px] text-slate-200 md:flex">{t.nav.map((label, i) => <a key={label} href={i === 0 ? '#products' : i === 1 ? '#how' : '#partners'} className="transition hover:text-teal-200">{label}</a>)}</div>
           <div className="flex items-center gap-3">
-            <button type="button" onClick={() => setLanguage(language === 'en' ? 'zh' : 'en')} className="flex items-center gap-1 rounded-lg border border-cyan-100/40 bg-white/5 px-4 py-3 text-sm text-white hover:bg-white/10">{language === 'en' ? '中文' : 'English'}<ChevronDown size={13} /></button>
+            <LanguageToggle language={language} onChange={setLanguage} />
             <a href="/protect/" className="rounded-lg border border-teal-100/80 bg-[#5cf1c9] px-5 py-3 text-sm font-bold !text-[#062236] shadow-[0_0_20px_rgba(92,241,201,.3)] transition hover:bg-[#7af6d5]">{t.demo}</a>
           </div>
         </div>
