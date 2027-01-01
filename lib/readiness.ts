@@ -1,6 +1,6 @@
 export type ReadinessStatus='Complete in simulation'|'Pilot-ready boundary'|'Blocked by production integration'|'Not implemented';
 export type ReadinessItem={id:string;area:string;status:ReadinessStatus;evidence:string;href:string;lastVerified:string;note:string};
-export const READINESS_LAST_VERIFIED='2026-01-01T19:50:00Z';
+export const READINESS_LAST_VERIFIED='2027-01-01T00:16:40Z';
 export const READINESS_ITEMS:ReadinessItem[]=[
 {id:'landing',area:'Landing / Protect / Console',status:'Complete in simulation',evidence:'三入口静态页面与模拟流程',href:'/landing/',lastVerified:READINESS_LAST_VERIFIED,note:'可用于产品叙事和流程评审'},
 {id:'products',area:'Withdrawal / Sequencer / Slashing products',status:'Complete in simulation',evidence:'lib/domain.ts · Protect',href:'/protect/',lastVerified:READINESS_LAST_VERIFIED,note:'报价、模拟购买、事件和结算链路'},
